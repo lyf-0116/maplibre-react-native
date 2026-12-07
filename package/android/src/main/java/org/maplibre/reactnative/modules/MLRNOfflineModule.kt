@@ -306,6 +306,7 @@ class MLRNOfflineModule(
                         return
                     }
 
+                    region.setObserver(null)
                     region.setDownloadState(OfflineRegion.STATE_INACTIVE)
                     region.delete(
                         object : OfflineRegion.OfflineRegionDeleteCallback {
@@ -531,7 +532,7 @@ class MLRNOfflineModule(
                     currentTimestamp: Long,
                     curStatus: OfflineRegionStatus,
                 ): Boolean {
-                    val prev = prevStatus ?: return false
+                    val prev = prevStatus ?: return true
 
                     if (prev.downloadState != curStatus.downloadState) {
                         return true
@@ -566,22 +567,27 @@ class MLRNOfflineModule(
     ): WritableMap {
         val map = Arguments.createMap()
 
-        var state = "inactive"
-        var percentage: Double
+        // Mirror MLNOfflinePack (iOS SDK): a region is only complete once it
+        // left the active state. During an active download `isComplete` can be
+        // true transiently because `requiredResourceCount` is an imprecise
+        // lower bound until style and tile sources have been downloaded.
+        val state: String
+        val percentage: Double
 
-        if (status.isComplete) {
-            state = "complete"
-            percentage = 100.0
-        } else {
-            percentage =
-                if (status.requiredResourceCount >= 0) {
-                    100.0 * status.completedResourceCount / status.requiredResourceCount
-                } else {
-                    0.0
-                }
-
-            if (status.downloadState == OfflineRegion.STATE_ACTIVE) {
+        when {
+            status.downloadState == OfflineRegion.STATE_ACTIVE -> {
                 state = "active"
+                percentage = calculatePercentage(status)
+            }
+
+            status.isComplete -> {
+                state = "complete"
+                percentage = 100.0
+            }
+
+            else -> {
+                state = "inactive"
+                percentage = calculatePercentage(status)
             }
         }
 
@@ -596,6 +602,13 @@ class MLRNOfflineModule(
 
         return map
     }
+
+    private fun calculatePercentage(status: OfflineRegionStatus): Double =
+        if (status.requiredResourceCount > 0) {
+            100.0 * status.completedResourceCount / status.requiredResourceCount
+        } else {
+            0.0
+        }
 
     private fun getBoundsFromOptions(options: ReadableMap): LatLngBounds {
         val boundsArray = options.getArray("bounds")

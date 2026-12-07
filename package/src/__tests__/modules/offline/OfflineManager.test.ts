@@ -211,6 +211,47 @@ describe("OfflineManager", () => {
       expect(OfflineManager["progressListeners"][pack.id]).toBeUndefined();
       expect(OfflineManager["errorListeners"][pack.id]).toBeUndefined();
     });
+
+    it("should remove listeners when deleting a pack", async () => {
+      const noop = jest.fn();
+      const pack = await OfflineManager.createPack(packOptions, noop, noop);
+
+      await OfflineManager.deletePack(pack.id);
+
+      expect(OfflineManager["progressListeners"][pack.id]).toBeUndefined();
+      expect(OfflineManager["errorListeners"][pack.id]).toBeUndefined();
+    });
+
+    it("should unsubscribe from native events when deleting the last listened pack", async () => {
+      const noop = jest.fn();
+      const pack = await OfflineManager.createPack(packOptions, noop, noop);
+
+      await OfflineManager.deletePack(pack.id);
+
+      expect(mockNativeModuleSubscription.remove).toHaveBeenCalledTimes(2);
+      expect(OfflineManager["subscriptionProgress"]).toBeNull();
+      expect(OfflineManager["subscriptionError"]).toBeNull();
+    });
+
+    it("should keep listening to other packs after one pack is deleted", async () => {
+      const listener = jest.fn();
+      const packA = await OfflineManager.createPack(
+        packOptions,
+        jest.fn(),
+        jest.fn(),
+      );
+      const packB = await OfflineManager.createPack(
+        packOptions,
+        listener,
+        listener,
+      );
+
+      await OfflineManager.deletePack(packA.id);
+
+      const progressEvent = { ...mockOnProgressEvent, id: packB.id };
+      OfflineManager["handleProgress"](progressEvent);
+      expect(listener).toHaveBeenCalledWith(packB, progressEvent);
+    });
   });
 
   describe("Pack Observer", () => {

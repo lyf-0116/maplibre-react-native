@@ -8,10 +8,10 @@ static NSString *const MLRN_MIGRATION_KEY = @"migrationVersion";
 static const NSInteger MLRN_MIGRATION_VERSION = 1;
 
 @implementation MLRNOfflineModule {
-  NSUInteger lastPackState;
-  double lastPackTimestamp;
   double eventThrottle;
   NSMutableArray<RCTPromiseResolveBlock> *packRequestQueue;
+  NSMapTable<MLNOfflinePack *, NSNumber *> *lastPackStates;
+  NSMapTable<MLNOfflinePack *, NSNumber *> *lastPackTimestamps;
   BOOL _migrationCompleted;
 }
 
@@ -28,7 +28,8 @@ static const NSInteger MLRN_MIGRATION_VERSION = 1;
   if (self = [super init]) {
     packRequestQueue = [NSMutableArray new];
     eventThrottle = 300;
-    lastPackState = -1;
+    lastPackStates = [NSMapTable weakToStrongObjectsMapTable];
+    lastPackTimestamps = [NSMapTable weakToStrongObjectsMapTable];
     _migrationCompleted = NO;
 
     NSNotificationCenter *defaultCenter = [NSNotificationCenter defaultCenter];
@@ -273,7 +274,12 @@ static const NSInteger MLRN_MIGRATION_VERSION = 1;
     return;
   }
 
-  // On iOS, observers are set up automatically via NSNotificationCenter
+  // On iOS, observers are set up automatically via NSNotificationCenter, but
+  // packs restored from storage are inactive and need to be resumed explicitly
+  // (matching the Android implementation, which activates observed regions).
+  if (pack.state != MLNOfflinePackStateActive && pack.state != MLNOfflinePackStateComplete) {
+    [pack resume];
+  }
   resolve(@YES);
 }
 
@@ -385,10 +391,10 @@ static const NSInteger MLRN_MIGRATION_VERSION = 1;
     if (_eventEmitterCallback) {
       [self emitOnProgress:payload];
     }
-    lastPackTimestamp = [self _getCurrentTimestamp];
+    [lastPackTimestamps setObject:@([self _getCurrentTimestamp]) forKey:pack];
   }
 
-  lastPackState = pack.state;
+  [lastPackStates setObject:@(pack.state) forKey:pack];
 }
 
 - (void)offlinePackDidReceiveError:(NSNotification *)notification {
@@ -674,15 +680,17 @@ static const NSInteger MLRN_MIGRATION_VERSION = 1;
 }
 
 - (BOOL)_shouldSendProgressEvent:(double)currentTimestamp pack:(MLNOfflinePack *)currentPack {
-  if (lastPackState == -1) {
+  NSNumber *lastPackState = [lastPackStates objectForKey:currentPack];
+  if (lastPackState == nil) {
     return YES;
   }
 
-  if (lastPackState != currentPack.state) {
+  if ([lastPackState unsignedIntegerValue] != (NSUInteger)currentPack.state) {
     return YES;
   }
 
-  if (currentTimestamp - lastPackTimestamp > eventThrottle) {
+  NSNumber *lastPackTimestamp = [lastPackTimestamps objectForKey:currentPack];
+  if (lastPackTimestamp == nil || currentTimestamp - [lastPackTimestamp doubleValue] > eventThrottle) {
     return YES;
   }
 

@@ -167,6 +167,7 @@ class OfflineManager {
     const offlinePack = await this.getPack(id);
     await NativeOfflineModule.deletePack(offlinePack.id);
     delete this.offlinePacks[offlinePack.id];
+    this.removeListener(offlinePack.id);
   }
 
   /**
@@ -374,6 +375,7 @@ class OfflineManager {
       this.subscriptionProgress
     ) {
       this.subscriptionProgress.remove();
+      this.subscriptionProgress = null;
     }
 
     if (
@@ -381,6 +383,7 @@ class OfflineManager {
       this.subscriptionError
     ) {
       this.subscriptionError.remove();
+      this.subscriptionError = null;
     }
   }
 
