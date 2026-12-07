@@ -43,6 +43,12 @@ describe("Package Exports", () => {
       // Animated
       "Animated",
 
+      // Track replay utilities
+      "TrackPath",
+      "TrackReplayPlayer",
+      "clampTrackProgress",
+      "haversineDistanceMeters",
+
       // helpers
       // "AnimatedPoint",
       // "AnimatedCoordinatesArray",

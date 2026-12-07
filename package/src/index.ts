@@ -199,4 +199,15 @@ export type { ViewPadding } from "./types/ViewPadding";
 
 export { Animated } from "./utils/animated/Animated";
 
+export {
+  TrackPath,
+  TrackReplayPlayer,
+  clampTrackProgress,
+  haversineDistanceMeters,
+  type TrackPoint,
+  type TrackPathOptions,
+  type TrackReplayStatus,
+  type TrackReplayPlayerOptions,
+} from "./utils/trackReplay";
+
 export type { MapLibrePluginProps } from "./plugin/MapLibrePluginProps";

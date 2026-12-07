@@ -11,6 +11,9 @@ export { ReanimatedPoint } from "./Animations/ReanimatedPoint";
 export { ReanimatedMarker } from "./Animations/ReanimatedMarker";
 export { ReanimatedViewAnnotation } from "./Animations/ReanimatedViewAnnotation";
 
+// Track Replay
+export { TrackReplayScreen } from "./TrackReplay/TrackReplayScreen";
+
 // Annotations
 export { MarkerAsCallout } from "./Annotations/MarkerAsCallout";
 export { Marker } from "./Annotations/Marker";

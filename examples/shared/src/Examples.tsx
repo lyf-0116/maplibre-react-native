@@ -299,6 +299,13 @@ const Examples = new ExampleGroup(
       ),
     ]),
 
+    new ExampleGroup("Track Replay", [
+      new ExampleItem(
+        "Cycling Track Replay",
+        MapLibreExamples.TrackReplayScreen,
+      ),
+    ]),
+
     new ExampleGroup("OfflineManager", [
       new ExampleItem(
         "Create Offline Pack",
